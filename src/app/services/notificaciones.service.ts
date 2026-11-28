@@ -21,7 +21,8 @@ export class NotificacionesService {
       });
       const json = suscripcion.toJSON();
 
-      // upsert por p256dh (UNIQUE): si este navegador ya estaba suscripto no se duplica
+      // upsert por (usuario_id, p256dh) (UNIQUE, script 10): si este usuario ya había suscripto
+      // este navegador no se duplica; otro usuario en el mismo navegador tiene su propia fila
       const { error } = await this.supS.Sup.from('suscripciones_push').upsert(
         {
           usuario_id: usuarioId,
@@ -29,7 +30,7 @@ export class NotificacionesService {
           auth: json.keys?.['auth'],
           p256dh: json.keys?.['p256dh'],
         },
-        { onConflict: 'p256dh' },
+        { onConflict: 'usuario_id,p256dh' },
       );
       return { error: error ? 'No se pudo guardar la suscripción.' : null };
     } catch {
