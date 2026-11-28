@@ -102,6 +102,14 @@ export class Perfil implements OnInit {
       this.mensaje.set(`Solo se puede cancelar hasta ${HORAS_LIMITE_CANCELACION} horas antes de la función.`);
       return;
     }
+    // Si los puntos que dio esta compra ya se canjearon en otra, cancelarla dejaría el saldo negativo
+    if ((await this.comprasS.puntosAlCancelar(compra)) < 0) {
+      this.aCancelar.set(null);
+      this.mensaje.set(
+        'No podés cancelar esta compra: ya usaste los puntos que te dio. Cancelá primero la compra donde los canjeaste.',
+      );
+      return;
+    }
     const { error } = await this.comprasS.cancelar(compra);
     this.aCancelar.set(null);
     if (error) {

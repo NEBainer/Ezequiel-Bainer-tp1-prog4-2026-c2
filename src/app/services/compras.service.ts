@@ -142,6 +142,16 @@ export class ComprasService {
     return { puntos, credito, canjes: canjesActivos as any[] };
   }
 
+  // Puntos que le quedarían al usuario si cancela esta compra: se pierden los que ganó con ella
+  // y vuelven los que canjeó en ella. Si da negativo es porque ya gastó esos puntos en otra compra.
+  async puntosAlCancelar(compra: Compra) {
+    const { puntos, canjes } = await this.traerSaldos(compra.usuario_id!);
+    const devueltos = canjes
+      .filter((c) => c.compra_id === compra.id)
+      .reduce((total, c) => total + c.puntos, 0);
+    return puntos - compra.puntos_ganados + devueltos;
+  }
+
   /**
    * Cancelación: no se devuelve dinero, se da crédito por lo pagado (tarjeta + crédito usado).
    * Se borran las entradas para liberar las butacas. Los puntos ganados se pierden y
