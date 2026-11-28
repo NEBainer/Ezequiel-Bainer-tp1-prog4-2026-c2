@@ -9,6 +9,8 @@
 --      Carla (pagó una parte con crédito), para que el admin la cancele.
 --   3) Propuestas pendientes de Bruno y Carla. Clara queda libre para proponer en el momento.
 --   4) Rol "Contador" (solo reportes) asignado al usuario contador@fotograma.com.ar.
+--   5) "Nebulosa 9" se estrena en 5 días: aparece en Próximamente (alerta de estreno) y está
+--      en preventa, con una función el día del estreno (Sala 4, 11:00).
 -- Todos los usuarios nuevos usan la contraseña Fotograma2026.
 
 -- =========================================================
@@ -49,13 +51,39 @@ end $$;
 -- Limpieza de una ejecución anterior
 -- =========================================================
 delete from public.entradas where compra_id in (select id from public.compras where codigo like 'DEMO%');
-delete from public.compras where codigo like 'DEMO%';   -- compra_items se borra en cascada
-delete from public.funciones                             -- lista_espera se borra en cascada
+-- También las compras hechas al probar sobre las funciones de la demo (Sala 4, 11:00),
+-- porque si quedan no se pueden borrar esas funciones. compra_items y canjes se borran en cascada.
+delete from public.compras
+where codigo like 'DEMO%'
+   or funcion_id in (select id from public.funciones
+                     where sala_id = (select id from public.salas where nombre = 'Sala 4')
+                       and (inicio at time zone 'America/Argentina/Buenos_Aires')::time = time '11:00');
+delete from public.funciones                             -- entradas y lista_espera se borran en cascada
 where sala_id = (select id from public.salas where nombre = 'Sala 4')
   and (inicio at time zone 'America/Argentina/Buenos_Aires')::time = time '11:00';
 delete from public.propuestas
 where estado = 'pendiente'
   and usuario_id in (select id from auth.users where email in ('bruno@fotograma.com.ar', 'carla@fotograma.com.ar'));
+
+-- =========================================================
+-- 5) Película próxima a estrenarse y en preventa
+-- =========================================================
+-- Se crea solo si no existe (no se borra: perdería las alertas de estreno de los clientes)
+-- y siempre se le corre el estreno a 5 días. La preventa abre 7 días antes del estreno,
+-- así que queda a la venta desde que se ejecuta el script hasta el día anterior al estreno.
+insert into public.peliculas (nombre, sinopsis, duracion, edad_minima, fecha_estreno, precio_preventa, imagen)
+select 'Nebulosa 9', 'Una astrónoma aficionada recibe una señal que solo ella puede escuchar.',
+       125, 13, current_date + 5, 5000, 'posters/nebulosa-9.jpg'
+where not exists (select 1 from public.peliculas where nombre = 'Nebulosa 9');
+
+update public.peliculas
+set fecha_estreno = current_date + 5, precio_preventa = 5000, en_cartelera = true
+where nombre = 'Nebulosa 9';
+
+insert into public.pelicula_generos (pelicula_id, genero_id)
+select p.id, g.id from public.peliculas p cross join public.generos g
+where p.nombre = 'Nebulosa 9' and g.nombre in ('Ciencia ficción', 'Drama')
+on conflict do nothing;
 
 -- =========================================================
 -- Funciones de la demo: 11:00 en la Sala 4 (las del 03 empiezan a las 14:00, no se pisan)
@@ -64,7 +92,8 @@ insert into public.funciones (pelicula_id, sala_id, inicio, fin, formato, idioma
 select p.id, s.id, v.inicio, v.inicio + make_interval(mins => p.duracion), v.formato, 'Castellano'
 from (values
   ('Contraluz', ((current_date + 2) + time '11:00') at time zone 'America/Argentina/Buenos_Aires', '2D'),
-  ('Pampa Salvaje', ((current_date + 3) + time '11:00') at time zone 'America/Argentina/Buenos_Aires', '3D')
+  ('Pampa Salvaje', ((current_date + 3) + time '11:00') at time zone 'America/Argentina/Buenos_Aires', '3D'),
+  ('Nebulosa 9', ((current_date + 5) + time '11:00') at time zone 'America/Argentina/Buenos_Aires', '2D')  -- día del estreno
 ) v(nombre, inicio, formato)
 join public.peliculas p on p.nombre = v.nombre
 cross join public.salas s
