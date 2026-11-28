@@ -24,7 +24,8 @@ export function generarCodigo() {
 export const HORAS_LIMITE_CANCELACION = 2;
 
 export function sePuedeCancelar(compra: Compra) {
-  if (compra.estado !== 'activa' || compra.entrada_validada || !compra.funciones) {
+  // No se cancela si ya entró al cine o ya retiró el candy
+  if (compra.estado !== 'activa' || compra.entrada_validada || compra.candy_validado || !compra.funciones) {
     return false;
   }
   const limite = new Date(compra.funciones.inicio).getTime() - HORAS_LIMITE_CANCELACION * 3600 * 1000;
@@ -158,18 +159,25 @@ export class ComprasService {
    * los puntos canjeados vuelven (se calculan solo sobre compras activas).
    */
   async cancelar(compra: Compra) {
-    const { error } = await this.supS.Sup.from('compras')
+    // La RLS solo deja modificar compras activas con la entrada sin usar y el candy sin entregar
+    // (script 11). Si la rechaza no da error: no actualiza ninguna fila. Por eso se pide la fila
+    // con select() y se revisa que haya vuelto una.
+    const { data, error } = await this.supS.Sup.from('compras')
       .update({
         estado: 'cancelada',
         credito_otorgado: Number(compra.pagado_tarjeta) + Number(compra.pagado_credito),
       })
       .eq('id', compra.id)
-      .eq('estado', 'activa');
+      .eq('estado', 'activa')
+      .select('id');
     if (error) {
-      return { error };
+      return { error, usada: false };
+    }
+    if (!data || data.length === 0) {
+      return { error: null, usada: true };
     }
     const res = await this.supS.Sup.from('entradas').delete().eq('compra_id', compra.id);
-    return { error: res.error };
+    return { error: res.error, usada: false };
   }
 
   // ---------- Validación (empleados) ----------

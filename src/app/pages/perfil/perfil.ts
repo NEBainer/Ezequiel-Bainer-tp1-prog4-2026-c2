@@ -110,10 +110,16 @@ export class Perfil implements OnInit {
       );
       return;
     }
-    const { error } = await this.comprasS.cancelar(compra);
+    const { error, usada } = await this.comprasS.cancelar(compra);
     this.aCancelar.set(null);
     if (error) {
       this.mensaje.set('No se pudo cancelar la compra.');
+      return;
+    }
+    // La base la rechazó: la entrada o el candy se usaron mientras esta pantalla estaba abierta
+    if (usada) {
+      this.mensaje.set('Esta compra ya fue usada en el cine y no se puede cancelar.');
+      await this.cargar();
       return;
     }
     const credito = Number(compra.pagado_tarjeta) + Number(compra.pagado_credito);
