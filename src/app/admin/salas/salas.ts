@@ -61,7 +61,8 @@ import { TOTAL_BUTACAS } from '../../services/plano-sala';
   styles: `
     .disposicion {
       display: grid;
-      grid-template-columns: minmax(280px, 1fr) 2fr;
+      /* minmax(0, 2fr): sin el 0, el ancho del plano empuja la columna y achica el listado */
+      grid-template-columns: minmax(300px, 1fr) minmax(0, 2fr);
       gap: 1.25rem;
       align-items: start;
     }
@@ -71,14 +72,20 @@ import { TOTAL_BUTACAS } from '../../services/plano-sala';
     }
     .sala {
       display: flex;
+      flex-wrap: wrap; /* si no entran, los botones bajan a otra línea en vez de salirse */
       justify-content: space-between;
       align-items: center;
       gap: 0.5rem;
       padding: 0.65rem 0;
       border-bottom: 1px solid var(--borde);
     }
+    .sala input {
+      flex: 1 1 8rem;
+      min-width: 0;
+    }
     .acciones {
       display: flex;
+      flex-shrink: 0;
       gap: 0.4rem;
     }
     app-mapa-butacas {
