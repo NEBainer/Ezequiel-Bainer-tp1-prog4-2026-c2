@@ -251,6 +251,9 @@ export class Compra implements OnInit, OnDestroy {
     if (this.clavesSeleccionadas().includes(clave) && this.paso() !== 'listo' && !this.procesando()) {
       this.seleccionadas.update((lista) => lista.filter((b) => claveButaca(b) !== clave));
       this.aviso.set(`La butaca ${entrada.fila}${entrada.numero} la acaba de comprar otra persona.`);
+      // El aviso solo se ve en el paso de butacas: si estaba en candy o pago, se lo lleva ahí
+      this.ajustarCubiertas();
+      this.paso.set('butacas');
     }
   }
 
@@ -402,6 +405,13 @@ export class Compra implements OnInit, OnDestroy {
     const funcion = this.funcion();
     const pelicula = this.pelicula();
     if (!detalle || !funcion || !pelicula) {
+      return;
+    }
+
+    // Sin butacas no hay compra (pueden habérsela sacado por Realtime mientras pagaba)
+    if (this.seleccionadas().length === 0) {
+      this.error.set('Elegí al menos una butaca.');
+      this.paso.set('butacas');
       return;
     }
 

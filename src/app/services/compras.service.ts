@@ -65,6 +65,11 @@ export class ComprasService {
     items: CompraItemPorCrear[],
     canjes: CanjePorCrear[],
   ) {
+    // Insertar una lista vacía no da error en la base: se cortaría acá una compra sin butacas
+    if (entradas.length === 0) {
+      return { error: 'Elegí al menos una butaca.' };
+    }
+
     const resEntradas = await this.supS.Sup.from('entradas').insert(entradas);
     if (resEntradas.error) {
       const ocupada = resEntradas.error.code === '23505'; // violación de UNIQUE
