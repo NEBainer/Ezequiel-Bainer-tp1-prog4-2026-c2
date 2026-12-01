@@ -59,12 +59,12 @@ import { TOTAL_BUTACAS } from '../../services/plano-sala';
     </div>
   `,
   styles: `
+    /* Listado arriba y plano abajo a todo el ancho: en dos columnas el plano (unos 710px)
+       no entraba y aparecía una barra de desplazamiento horizontal */
     .disposicion {
       display: grid;
-      /* minmax(0, 2fr): sin el 0, el ancho del plano empuja la columna y achica el listado */
-      grid-template-columns: minmax(300px, 1fr) minmax(0, 2fr);
+      grid-template-columns: minmax(0, 1fr);
       gap: 1.25rem;
-      align-items: start;
     }
     .en-linea {
       flex-direction: row;
@@ -87,14 +87,6 @@ import { TOTAL_BUTACAS } from '../../services/plano-sala';
       display: flex;
       flex-shrink: 0;
       gap: 0.4rem;
-    }
-    app-mapa-butacas {
-      pointer-events: none;
-    }
-    @media (max-width: 980px) {
-      .disposicion {
-        grid-template-columns: 1fr;
-      }
     }
   `,
 })
